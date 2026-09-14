@@ -1,0 +1,151 @@
+# Terraform EKS Platform Baseline
+
+Reusable OpenTofu module for an Amazon EKS platform cluster with managed nodes, core platform add-ons, and opt-in ingress and Karpenter capacity.
+
+## What it creates
+
+Always enabled:
+
+- EKS `1.36` with CoreDNS, VPC CNI, kube-proxy, and EKS Pod Identity Agent
+- One EKS managed node group, configurable by instance types and min/desired/max size
+- EKS Pod Identity for External Secrets, External DNS, and cert-manager
+- External Secrets Operator and an AWS Secrets Manager `ClusterSecretStore`
+- External DNS restricted to the supplied public Route53 hosted zone
+- cert-manager and a Let's Encrypt Route53 DNS-01 `ClusterIssuer`
+- Node-to-node security-group traffic required for Kubernetes pod networking
+
+Optional:
+
+- AWS Load Balancer Controller
+- Traefik behind an internet-facing NLB; Traefik terminates cert-manager TLS Secrets
+- Karpenter, including its IAM roles, interruption queue, Spot `NodePool`, and `EC2NodeClass`
+- kube-prometheus-stack (Prometheus, Alertmanager, Grafana) with ClusterIP Grafana and no persistent storage
+
+The module does not install ingress-nginx.
+
+## Layout
+
+```text
+main.tf                  # EKS module and shared tags
+providers.tf             # Provider requirements and Helm cluster connection
+variables.tf             # Module inputs
+outputs.tf               # Module outputs
+external-secrets.tf      # External Secrets and ClusterSecretStore chart
+external-dns.tf          # External DNS and Route53 lookup
+cert-manager.tf          # cert-manager and ClusterIssuer chart
+aws-lb-controller.tf     # Optional AWS Load Balancer Controller
+traefik.tf               # Optional Traefik ingress controller
+prometheus.tf            # Optional kube-prometheus-stack
+karpenter.tf             # Optional Karpenter and Spot NodePool
+charts/                  # Local Helm charts for custom resources
+tests/                   # Offline OpenTofu module tests
+scripts/                 # Local validation commands
+```
+
+The charts under `charts/` are private implementation assets of this module. They are installed through `helm_release` resources using `${path.module}`, so callers do not deploy or manage them separately.
+
+## Requirements
+
+| Component | Constraint |
+|---|---|
+| OpenTofu | `>= 1.11.2` (`1.12.x` recommended) |
+| AWS provider | `~> 6.0` |
+| Helm provider | `~> 3.0` |
+| Helm CLI | Required for local chart validation |
+| kubeconform | Required for local manifest validation |
+
+The caller supplies AWS provider credentials, an existing VPC, subnets, and a public Route53 hosted zone.
+
+## Usage
+
+```hcl
+provider "aws" {
+  region = "eu-west-1"
+}
+
+module "platform" {
+  source = "./"
+
+  vpc_id             = "vpc-xxxxx"
+  subnet_ids         = ["subnet-xxxxx", "subnet-yyyyy"]
+  aws_region         = "eu-west-1"
+  environment        = "demo"
+  cluster_name       = "demo-eks"
+  project_name       = "demo"
+  route53_zone_name  = "demo.example.com"
+  cert_manager_email = "admin@example.com"
+
+  node_group_instance_types = ["t3.medium"]
+  node_group_min_size       = 2
+  node_group_desired_size   = 2
+  node_group_max_size       = 2
+
+  enable_aws_load_balancer_controller = true
+  enable_traefik                      = true
+  enable_karpenter                    = true
+  enable_monitoring                   = true
+}
+```
+
+```bash
+tofu init
+tofu plan -out=tfplan
+tofu apply tfplan
+```
+
+## Key inputs
+
+| Input | Default | Purpose |
+|---|---|---|
+| `cluster_version` | `"1.36"` | EKS Kubernetes version |
+| `allowed_cidr_blocks` | `["0.0.0.0/0"]` | Public EKS API access CIDRs |
+| `node_group_instance_types` | `["t3.medium"]` | Managed node instance types |
+| `node_group_min_size` | `1` | Minimum managed nodes |
+| `node_group_desired_size` | `2` | Desired managed nodes |
+| `node_group_max_size` | `3` | Maximum managed nodes |
+| `external_secrets_manager_arns` | All account Secrets Manager secrets | Secrets readable by External Secrets |
+| `enable_aws_load_balancer_controller` | `false` | Install AWS Load Balancer Controller |
+| `enable_traefik` | `false` | Install Traefik ingress controller |
+| `enable_karpenter` | `false` | Install Karpenter and Spot capacity configuration |
+| `enable_monitoring` | `false` | Install kube-prometheus-stack (Prometheus, Alertmanager, Grafana) |
+
+Traefik requires the AWS Load Balancer Controller for its NLB, so enable both options together.
+
+Monitoring is ephemeral: Grafana is ClusterIP-only (`kubectl -n monitoring port-forward svc/kube-prometheus-stack-grafana 3000:80`) and Prometheus has no PVC.
+
+The built-in Karpenter `spot` NodePool permits Linux/amd64 Spot instances from C, M, and R families, generation greater than 3, up to 20 vCPUs. Schedule workloads onto it with:
+
+```yaml
+spec:
+  nodeSelector:
+    karpenter.sh/nodepool: spot
+```
+
+Karpenter discovers subnets carrying the tag `karpenter.sh/discovery = <cluster_name>`. The module applies this tag to its node security group, but callers must apply it to every subnet in `subnet_ids` that Karpenter may use.
+
+## Outputs
+
+- Cluster name, endpoint, security group, certificate authority data, and OIDC issuer URL
+- Pod Identity role ARNs for External Secrets, External DNS, and cert-manager
+- Nullable AWS Load Balancer Controller and Karpenter IAM role outputs
+- Karpenter interruption queue name
+
+## Testing
+
+Initialize providers and modules, validate the OpenTofu configuration, run the offline plan tests, and validate the module-owned Helm charts:
+
+```bash
+tofu init -backend=false
+tofu fmt -check -recursive
+tofu validate
+tofu test -no-color
+./scripts/validate-charts.sh
+```
+
+The OpenTofu tests use fake AWS credentials, override AWS data-source reads, and mock Helm operations. They do not create infrastructure or require an AWS account. The tests cover the complete EKS and Pod Identity module plan graphs, default and optional add-on behavior, Helm value wiring, local chart paths, output nullability, tags, and invalid input combinations.
+
+These tests do not prove live IAM authorization, Kubernetes controller reconciliation, DNS propagation, ACME certificate issuance, load-balancer creation, or Karpenter Spot provisioning. Those behaviors require a separately controlled integration environment.
+
+## License
+
+MIT
