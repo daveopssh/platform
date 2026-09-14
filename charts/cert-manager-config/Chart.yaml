@@ -1,0 +1,5 @@
+apiVersion: v2
+name: cert-manager-config
+description: Let's Encrypt ClusterIssuer configuration for cert-manager
+version: 0.1.0
+type: application
