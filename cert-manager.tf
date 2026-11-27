@@ -8,7 +8,7 @@ module "cert_manager_pod_identity" {
   cert_manager_hosted_zone_arns = [data.aws_route53_zone.this.arn]
 
   associations = {
-    postmortem-eks = {
+    this = {
       cluster_name    = module.eks.cluster_name
       namespace       = "cert-manager"
       service_account = "cert-manager"

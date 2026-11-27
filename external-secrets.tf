@@ -8,7 +8,7 @@ module "external_secrets_pod_identity" {
   external_secrets_secrets_manager_arns = var.external_secrets_manager_arns
 
   associations = {
-    postmortem-eks = {
+    this = {
       cluster_name    = module.eks.cluster_name
       namespace       = "external-secrets"
       service_account = "external-secrets"

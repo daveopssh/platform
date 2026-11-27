@@ -11,14 +11,14 @@ Always enabled:
 - EKS Pod Identity for External Secrets, External DNS, and cert-manager
 - External Secrets Operator and an AWS Secrets Manager `ClusterSecretStore`
 - External DNS restricted to the supplied public Route53 hosted zone
-- cert-manager and a Let's Encrypt Route53 DNS-01 `ClusterIssuer`
+- cert-manager and Let's Encrypt Route53 DNS-01 `ClusterIssuer`s: `letsencrypt-prod` and `letsencrypt-staging`
 - Node-to-node security-group traffic required for Kubernetes pod networking
 
 Optional:
 
 - AWS Load Balancer Controller
 - Traefik behind an internet-facing NLB; Traefik terminates cert-manager TLS Secrets
-- Karpenter, including its IAM roles, interruption queue, Spot `NodePool`, and `EC2NodeClass`
+- Karpenter, including its IAM roles, interruption queue, subnet discovery tags, Spot `NodePool`, and `EC2NodeClass`
 - kube-prometheus-stack (Prometheus, Alertmanager, Grafana) with ClusterIP Grafana and no persistent storage
 
 The module does not install ingress-nginx.
@@ -103,13 +103,19 @@ tofu apply tfplan
 | `node_group_min_size` | `1` | Minimum managed nodes |
 | `node_group_desired_size` | `2` | Desired managed nodes |
 | `node_group_max_size` | `3` | Maximum managed nodes |
+| `cert_manager_email` | required | Let's Encrypt ACME account email |
 | `external_secrets_manager_arns` | All account Secrets Manager secrets | Secrets readable by External Secrets |
 | `enable_aws_load_balancer_controller` | `false` | Install AWS Load Balancer Controller |
 | `enable_traefik` | `false` | Install Traefik ingress controller |
 | `enable_karpenter` | `false` | Install Karpenter and Spot capacity configuration |
 | `enable_monitoring` | `false` | Install kube-prometheus-stack (Prometheus, Alertmanager, Grafana) |
+| `karpenter_manage_subnet_tags` | `true` | Tag `subnet_ids` with `karpenter.sh/discovery` when Karpenter is enabled |
 
 Traefik requires the AWS Load Balancer Controller for its NLB, so enable both options together.
+
+Use the `letsencrypt-staging` issuer while iterating on a demo to stay clear of Let's Encrypt production rate limits, then switch the `cert-manager.io/cluster-issuer` annotation to `letsencrypt-prod`.
+
+The defaults favour quick demos: the EKS API is reachable from `0.0.0.0/0` and External Secrets may read every Secrets Manager secret in the account. Narrow `allowed_cidr_blocks` and `external_secrets_manager_arns` for anything longer-lived.
 
 Monitoring is ephemeral: Grafana is ClusterIP-only (`kubectl -n monitoring port-forward svc/kube-prometheus-stack-grafana 3000:80`) and Prometheus has no PVC.
 
@@ -121,7 +127,7 @@ spec:
     karpenter.sh/nodepool: spot
 ```
 
-Karpenter discovers subnets carrying the tag `karpenter.sh/discovery = <cluster_name>`. The module applies this tag to its node security group, but callers must apply it to every subnet in `subnet_ids` that Karpenter may use.
+Karpenter discovers subnets and security groups carrying the tag `karpenter.sh/discovery = <cluster_name>`. When Karpenter is enabled the module tags the node security group and every subnet in `subnet_ids`. If the caller already manages that tag on the subnets (for example in its VPC module), set `karpenter_manage_subnet_tags = false` so the two configurations do not fight over it.
 
 ## Outputs
 

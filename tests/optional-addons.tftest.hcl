@@ -114,13 +114,14 @@ override_data {
 }
 
 variables {
-  vpc_id            = "vpc-0123456789"
-  subnet_ids        = ["subnet-0123456789", "subnet-9876543210"]
-  aws_region        = "eu-west-1"
-  environment       = "test"
-  cluster_name      = "test-eks"
-  project_name      = "platform"
-  route53_zone_name = "example.com"
+  vpc_id             = "vpc-0123456789"
+  subnet_ids         = ["subnet-0123456789", "subnet-9876543210"]
+  aws_region         = "eu-west-1"
+  environment        = "test"
+  cluster_name       = "test-eks"
+  project_name       = "platform"
+  route53_zone_name  = "example.com"
+  cert_manager_email = "platform@example.com"
 
   enable_aws_load_balancer_controller = true
   enable_traefik                      = true
@@ -189,6 +190,32 @@ run "all_optional_addons" {
       yamldecode(helm_release.karpenter_spot_nodepool[0].values[0]).nodeRole == "test-eks-karpenter"
     )
     error_message = "Karpenter must install the module-owned Spot NodePool chart with the generated node role."
+  }
+
+  assert {
+    condition = (
+      length(aws_ec2_tag.karpenter_subnet_discovery) == 2 &&
+      alltrue([for tag in aws_ec2_tag.karpenter_subnet_discovery : tag.key == "karpenter.sh/discovery" && tag.value == "test-eks"]) &&
+      toset([for tag in aws_ec2_tag.karpenter_subnet_discovery : tag.resource_id]) == toset(["subnet-0123456789", "subnet-9876543210"])
+    )
+    error_message = "Karpenter must tag every cluster subnet for discovery by default."
+  }
+}
+
+run "karpenter_without_subnet_tags" {
+  command = plan
+
+  plan_options {
+    refresh = false
+  }
+
+  variables {
+    karpenter_manage_subnet_tags = false
+  }
+
+  assert {
+    condition     = length(aws_ec2_tag.karpenter_subnet_discovery) == 0
+    error_message = "Karpenter must not tag subnets when the caller manages the discovery tag."
   }
 }
 

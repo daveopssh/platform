@@ -1,14 +1,21 @@
+{{- $issuers := dict
+  "letsencrypt-prod" "https://acme-v02.api.letsencrypt.org/directory"
+  "letsencrypt-staging" "https://acme-staging-v02.api.letsencrypt.org/directory"
+}}
+{{- range $name, $server := $issuers }}
+---
 apiVersion: cert-manager.io/v1
 kind: ClusterIssuer
 metadata:
-  name: letsencrypt-prod
+  name: {{ $name }}
 spec:
   acme:
-    server: https://acme-v02.api.letsencrypt.org/directory
-    email: {{ .Values.acmeEmail | quote }}
+    server: {{ $server }}
+    email: {{ $.Values.acmeEmail | quote }}
     privateKeySecretRef:
-      name: letsencrypt-prod
+      name: {{ $name }}
     solvers:
       - dns01:
           route53:
-            region: {{ .Values.awsRegion | quote }}
+            region: {{ $.Values.awsRegion | quote }}
+{{- end }}

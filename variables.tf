@@ -201,7 +201,6 @@ variable "cert_manager_version" {
 variable "cert_manager_email" {
   description = "Email address used to register the Let's Encrypt ACME account"
   type        = string
-  default     = "admin@daveops.sh"
   nullable    = false
 
   validation {
@@ -262,6 +261,13 @@ variable "enable_karpenter" {
   description = "Install Karpenter and create its IAM, Pod Identity, and interruption queue resources"
   type        = bool
   default     = false
+  nullable    = false
+}
+
+variable "karpenter_manage_subnet_tags" {
+  description = "Tag every subnet in subnet_ids with karpenter.sh/discovery when Karpenter is enabled; disable if the caller already manages that tag"
+  type        = bool
+  default     = true
   nullable    = false
 }
 

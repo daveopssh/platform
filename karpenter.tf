@@ -13,6 +13,15 @@ module "karpenter" {
   tags = local.tags
 }
 
+# count rather than for_each so the plan works when subnet IDs are not yet known.
+resource "aws_ec2_tag" "karpenter_subnet_discovery" {
+  count = var.enable_karpenter && var.karpenter_manage_subnet_tags ? length(var.subnet_ids) : 0
+
+  resource_id = var.subnet_ids[count.index]
+  key         = "karpenter.sh/discovery"
+  value       = var.cluster_name
+}
+
 resource "helm_release" "karpenter" {
   count = var.enable_karpenter ? 1 : 0
 

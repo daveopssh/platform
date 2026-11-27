@@ -178,7 +178,8 @@ run "default_platform" {
       length(helm_release.traefik) == 0 &&
       length(helm_release.kube_prometheus_stack) == 0 &&
       length(helm_release.karpenter) == 0 &&
-      length(helm_release.karpenter_spot_nodepool) == 0
+      length(helm_release.karpenter_spot_nodepool) == 0 &&
+      length(aws_ec2_tag.karpenter_subnet_discovery) == 0
     )
     error_message = "Optional add-ons must remain disabled by default."
   }

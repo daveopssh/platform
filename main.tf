@@ -36,7 +36,7 @@ module "eks" {
   endpoint_public_access_cidrs             = var.allowed_cidr_blocks
 
   eks_managed_node_groups = {
-    example = {
+    default = {
       instance_types = var.node_group_instance_types
 
       min_size     = var.node_group_min_size

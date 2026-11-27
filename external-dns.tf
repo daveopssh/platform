@@ -13,7 +13,7 @@ module "external_dns_pod_identity" {
   external_dns_hosted_zone_arns = [data.aws_route53_zone.this.arn]
 
   associations = {
-    postmortem-eks = {
+    this = {
       cluster_name    = module.eks.cluster_name
       namespace       = "external-dns"
       service_account = "external-dns"
