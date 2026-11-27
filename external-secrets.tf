@@ -1,6 +1,6 @@
 module "external_secrets_pod_identity" {
   source  = "terraform-aws-modules/eks-pod-identity/aws"
-  version = "2.9.0"
+  version = "2.11.0"
 
   name = "${var.cluster_name}-ext-secrets"
 

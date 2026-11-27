@@ -138,6 +138,11 @@ run "default_platform" {
   }
 
   assert {
+    condition     = yamldecode(helm_release.external_dns.values[0]).policy == "upsert-only"
+    error_message = "External DNS must use upsert-only so it never deletes DNS records."
+  }
+
+  assert {
     condition     = yamldecode(helm_release.external_dns.values[0]).txtOwnerId == "test-eks"
     error_message = "External DNS must use the cluster name as its TXT owner ID."
   }

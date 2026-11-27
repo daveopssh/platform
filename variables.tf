@@ -174,7 +174,7 @@ variable "coredns_version" {
 variable "external_secrets_version" {
   description = "External Secrets Helm chart version"
   type        = string
-  default     = "2.10.0"
+  default     = "2.15.0"
   nullable    = false
 }
 
@@ -194,14 +194,14 @@ variable "external_secrets_manager_arns" {
 variable "external_dns_version" {
   description = "External DNS Helm chart version"
   type        = string
-  default     = "1.21.1"
+  default     = "1.24.0"
   nullable    = false
 }
 
 variable "cert_manager_version" {
   description = "cert-manager Helm chart version"
   type        = string
-  default     = "v1.21.1"
+  default     = "v1.21.3"
   nullable    = false
 }
 
@@ -226,7 +226,7 @@ variable "enable_aws_load_balancer_controller" {
 variable "aws_load_balancer_controller_version" {
   description = "AWS Load Balancer Controller Helm chart version"
   type        = string
-  default     = "3.5.0"
+  default     = "3.7.0"
   nullable    = false
 }
 
@@ -246,7 +246,7 @@ variable "enable_traefik" {
 variable "traefik_version" {
   description = "Traefik Helm chart version"
   type        = string
-  default     = "41.4.0"
+  default     = "43.0.0"
   nullable    = false
 }
 
@@ -260,7 +260,7 @@ variable "enable_monitoring" {
 variable "kube_prometheus_stack_version" {
   description = "kube-prometheus-stack Helm chart version"
   type        = string
-  default     = "88.1.5"
+  default     = "94.1.0"
   nullable    = false
 }
 
@@ -281,7 +281,7 @@ variable "karpenter_manage_subnet_tags" {
 variable "karpenter_version" {
   description = "Karpenter Helm chart version"
   type        = string
-  default     = "1.14.1"
+  default     = "1.15.3"
   nullable    = false
 }
 

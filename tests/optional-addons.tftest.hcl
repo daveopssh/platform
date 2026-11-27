@@ -141,6 +141,7 @@ run "all_optional_addons" {
 
   assert {
     condition = (
+      yamldecode(helm_release.traefik[0].values[0]).service.spec.type == "LoadBalancer" &&
       yamldecode(helm_release.traefik[0].values[0]).service.annotations["service.beta.kubernetes.io/aws-load-balancer-type"] == "external" &&
       yamldecode(helm_release.traefik[0].values[0]).service.annotations["service.beta.kubernetes.io/aws-load-balancer-nlb-target-type"] == "ip" &&
       yamldecode(helm_release.traefik[0].values[0]).service.annotations["service.beta.kubernetes.io/aws-load-balancer-scheme"] == "internet-facing"

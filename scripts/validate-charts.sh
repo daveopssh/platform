@@ -3,7 +3,7 @@ set -euo pipefail
 
 root_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 kubernetes_version="1.36.0"
-schema_commit="ad3b08c5045129d7bb1eeffd8e61719b2c8dd1e2"
+schema_commit="b50f3fbc45169a14b6d2d3f767b32fd96ef4a3fa"
 schema_location="https://raw.githubusercontent.com/datreeio/CRDs-catalog/${schema_commit}/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json"
 
 validate_render() {

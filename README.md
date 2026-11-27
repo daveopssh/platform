@@ -10,7 +10,7 @@ Always enabled:
 - One EKS managed node group, configurable by instance types and min/desired/max size
 - EKS Pod Identity for External Secrets, External DNS, and cert-manager
 - External Secrets Operator and an AWS Secrets Manager `ClusterSecretStore`
-- External DNS restricted to the supplied public Route53 hosted zone
+- External DNS restricted to the supplied public Route53 hosted zone, in `upsert-only` mode so it never deletes records
 - cert-manager and Let's Encrypt Route53 DNS-01 `ClusterIssuer`s: `letsencrypt-prod` and `letsencrypt-staging`
 - Node-to-node security-group traffic required for Kubernetes pod networking
 
@@ -48,7 +48,7 @@ The charts under `charts/` are private implementation assets of this module. The
 
 | Component | Constraint |
 |---|---|
-| OpenTofu | `>= 1.11.2` (`1.12.x` recommended) |
+| OpenTofu | `>= 1.11.2` (`1.13.x` recommended) |
 | AWS provider | `~> 6.0` |
 | Helm provider | `~> 3.0` |
 | Helm CLI | Required for local chart validation |

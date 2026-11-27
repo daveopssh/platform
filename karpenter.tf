@@ -2,7 +2,7 @@ module "karpenter" {
   count = var.enable_karpenter ? 1 : 0
 
   source  = "terraform-aws-modules/eks/aws//modules/karpenter"
-  version = "21.25.0"
+  version = "21.30.2"
 
   cluster_name = module.eks.cluster_name
 

@@ -5,7 +5,7 @@ data "aws_route53_zone" "this" {
 
 module "external_dns_pod_identity" {
   source  = "terraform-aws-modules/eks-pod-identity/aws"
-  version = "2.9.0"
+  version = "2.11.0"
 
   name = "${var.cluster_name}-external-dns"
 
@@ -46,6 +46,8 @@ resource "helm_release" "external_dns" {
           value = var.aws_region
         }
       ]
+      # Create and update records but never delete them; required since chart 1.22.
+      policy        = "upsert-only"
       txtOwnerId    = var.cluster_name
       domainFilters = [trimsuffix(data.aws_route53_zone.this.name, ".")]
       resources = {

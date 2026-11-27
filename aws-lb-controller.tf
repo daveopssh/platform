@@ -2,7 +2,7 @@ module "aws_load_balancer_controller_pod_identity" {
   count = var.enable_aws_load_balancer_controller ? 1 : 0
 
   source  = "terraform-aws-modules/eks-pod-identity/aws"
-  version = "2.9.0"
+  version = "2.11.0"
 
   name                            = "${var.cluster_name}-aws-lbc"
   attach_aws_lb_controller_policy = true
