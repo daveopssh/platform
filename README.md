@@ -101,11 +101,16 @@ module "platform" {
 }
 ```
 
+On the first apply the cluster does not exist yet, so the Helm provider's connection is unknown at plan time. Helm provider 3.x then fails with `Provider produced inconsistent final plan` on the `helm_release` resources. Create the cluster first, then apply everything:
+
 ```bash
 tofu init
+tofu apply -target=module.platform.module.eks
 tofu plan -out=tfplan
 tofu apply tfplan
 ```
+
+Later applies, once the cluster exists, need only the plan and apply steps.
 
 ## Key inputs
 
@@ -166,6 +171,22 @@ tofu test -no-color
 The OpenTofu tests use fake AWS credentials, override AWS data-source reads, and mock Helm operations. They do not create infrastructure or require an AWS account. The tests cover the complete EKS and Pod Identity module plan graphs, default and optional add-on behavior, Helm value wiring, local chart paths, output nullability, tags, and invalid input combinations.
 
 These tests do not prove live IAM authorization, Kubernetes controller reconciliation, DNS propagation, ACME certificate issuance, load-balancer creation, or Karpenter Spot provisioning. Those behaviors require a separately controlled integration environment.
+
+### End-to-end test
+
+`tests/e2e/` holds a root module that creates a VPC (`terraform-aws-modules/vpc`), a throwaway public Route53 zone, and the platform with every add-on enabled. `run.sh` drives it against a real AWS account:
+
+```bash
+tests/e2e/run.sh my-aws-profile                # or AWS_PROFILE=... tests/e2e/run.sh
+tests/e2e/run.sh my-aws-profile --region eu-central-1 --keep
+tests/e2e/run.sh my-aws-profile --teardown-only
+```
+
+The script applies the zone and VPC first (the platform reads the zone at plan time), then the EKS cluster (see the Helm provider note under Usage), then the add-ons, and checks that each component is installed and healthy: EKS cluster and add-ons, managed nodes, Pod Identity associations, every Helm release, workload rollouts, the Traefik NLB, `ClusterIssuer`s, the `ClusterSecretStore`, Karpenter's `EC2NodeClass` and `NodePool`, Prometheus and Alertmanager, and controller logs free of AWS authorization errors. It prints a report and writes it, with logs, to `tests/e2e/logs/`.
+
+Teardown always runs, unless `--keep` is passed, including after a failure or Ctrl-C. It first deletes Karpenter NodeClaims and EC2NodeClasses and LoadBalancer Services while the controllers still run, so instances, instance profiles, NLBs, and security groups do not block the VPC or IAM role deletion. It then removes Helm resources from state and runs `tofu destroy`. If the destroy fails, the script sweeps the remaining controller-created resources and retries the destroy once.
+
+A run takes roughly 35–45 minutes and needs `tofu`, `aws`, `kubectl`, `helm`, `jq`, and `curl`. The EKS API is restricted to the caller's public IP unless `--open-api` is passed. The zone is not delegated, so the run checks that the add-ons install, but not that DNS resolves or certificates are issued.
 
 ## License
 

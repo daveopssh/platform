@@ -11,3 +11,5 @@ override.tf.json
 *_override.tf
 *_override.tf.json
 .terraform.lock.hcl
+tests/e2e/.kubeconfig
+tests/e2e/logs/
