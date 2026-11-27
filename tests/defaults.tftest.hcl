@@ -12,23 +12,6 @@ mock_provider "helm" {
 }
 
 override_data {
-  target = data.aws_eks_cluster.cluster
-  values = {
-    endpoint = "https://example.eks.amazonaws.com"
-    certificate_authority = [{
-      data = "dGVzdA=="
-    }]
-  }
-}
-
-override_data {
-  target = data.aws_eks_cluster_auth.cluster
-  values = {
-    token = "test-token"
-  }
-}
-
-override_data {
   target = data.aws_route53_zone.this
   values = {
     arn = "arn:aws:route53:::hostedzone/Z0123456789"
@@ -272,6 +255,16 @@ run "rejects_empty_cluster_name" {
 
   variables {
     cluster_name = ""
+  }
+
+  expect_failures = [var.cluster_name]
+}
+
+run "rejects_long_cluster_name" {
+  command = plan
+
+  variables {
+    cluster_name = "a-cluster-name-over-24-chars"
   }
 
   expect_failures = [var.cluster_name]

@@ -51,6 +51,13 @@ variable "cluster_name" {
     condition     = trimspace(var.cluster_name) != ""
     error_message = "Cluster name must not be empty."
   }
+
+  # Pod Identity role names are "<cluster_name>-<addon>-" prefixes, and IAM caps
+  # role name prefixes at 38 characters; the longest suffix is "-cert-manager-".
+  validation {
+    condition     = length(var.cluster_name) <= 24
+    error_message = "Cluster name must be at most 24 characters so derived IAM role name prefixes fit IAM's 38-character limit."
+  }
 }
 
 variable "project_name" {

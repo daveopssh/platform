@@ -27,7 +27,7 @@ The module does not install ingress-nginx.
 
 ```text
 main.tf                  # EKS module and shared tags
-providers.tf             # Provider requirements and Helm cluster connection
+providers.tf             # Provider requirements (configurations come from the caller)
 variables.tf             # Module inputs
 outputs.tf               # Module outputs
 external-secrets.tf      # External Secrets and ClusterSecretStore chart
@@ -54,13 +54,27 @@ The charts under `charts/` are private implementation assets of this module. The
 | Helm CLI | Required for local chart validation |
 | kubeconform | Required for local manifest validation |
 
-The caller supplies AWS provider credentials, an existing VPC, subnets, and a public Route53 hosted zone.
+The caller supplies AWS provider credentials, a Helm provider configuration (see Usage), an existing VPC, subnets, and a public Route53 hosted zone. The Helm example authenticates through `aws eks get-token`, so the AWS CLI must be on the `PATH`; unlike a static `aws_eks_cluster_auth` token, it does not expire during long applies.
 
 ## Usage
+
+The module does not configure providers, so it can be used with `count`, `for_each`, and `depends_on`. The caller configures the AWS provider and a Helm provider pointed at the cluster through the module outputs:
 
 ```hcl
 provider "aws" {
   region = "eu-west-1"
+}
+
+provider "helm" {
+  kubernetes = {
+    host                   = module.platform.cluster_endpoint
+    cluster_ca_certificate = base64decode(module.platform.cluster_certificate_authority_data)
+    exec = {
+      api_version = "client.authentication.k8s.io/v1beta1"
+      command     = "aws"
+      args        = ["eks", "get-token", "--cluster-name", module.platform.cluster_name, "--region", "eu-west-1"]
+    }
+  }
 }
 
 module "platform" {
@@ -97,6 +111,7 @@ tofu apply tfplan
 
 | Input | Default | Purpose |
 |---|---|---|
+| `cluster_name` | required | EKS cluster name, at most 24 characters; also prefixes add-on IAM role names |
 | `cluster_version` | `"1.36"` | EKS Kubernetes version |
 | `allowed_cidr_blocks` | `["0.0.0.0/0"]` | Public EKS API access CIDRs |
 | `node_group_instance_types` | `["t3.medium"]` | Managed node instance types |

@@ -11,23 +11,6 @@ provider "aws" {
 mock_provider "helm" {}
 
 override_data {
-  target = data.aws_eks_cluster.cluster
-  values = {
-    endpoint = "https://example.eks.amazonaws.com"
-    certificate_authority = [{
-      data = "dGVzdA=="
-    }]
-  }
-}
-
-override_data {
-  target = data.aws_eks_cluster_auth.cluster
-  values = {
-    token = "test-token"
-  }
-}
-
-override_data {
   target = data.aws_route53_zone.this
   values = {
     arn = "arn:aws:route53:::hostedzone/Z0123456789"
